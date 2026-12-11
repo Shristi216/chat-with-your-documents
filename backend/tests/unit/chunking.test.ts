@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chunkPages } from "../src/services/chunking.js";
+import { chunkPages } from "../../src/services/chunking.js";
 
 test("keeps a table together instead of splitting its rows", () => {
   const pages = [

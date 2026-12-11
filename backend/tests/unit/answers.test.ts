@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSourcesBlock, collectCitations, escapeSourceDelimiters } from "../src/services/answers.js";
+import { buildSourcesBlock, collectCitations, escapeSourceDelimiters } from "../../src/services/answers.js";
 
 const chunks = [
   {

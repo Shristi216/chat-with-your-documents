@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { withRetry } from "../src/services/retry.js";
+import { withRetry } from "../../src/services/retry.js";
 
 function networkError() {
   return new Error("fetch failed");

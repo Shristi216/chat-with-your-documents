@@ -18,11 +18,13 @@ const MAX_CHUNKS_RETRIEVED = 6;
 // unanswerable rather than answered from weak evidence.
 const MINIMUM_SIMILARITY = 0.45;
 
-export async function findRelevantChunks(userId: string, question: string): Promise<RetrievedChunk[]> {
-  const questionVector = toVectorLiteral(await embedQuestion(question));
-
-  // Superseded versions stay in the table for history but are excluded here, so
-  // an answer can never come from a document the user has already replaced.
+// Every filter that decides what a user is allowed to see lives in this one
+// query, which is what the isolation tests exercise directly.
+export async function searchChunksByVector(
+  userId: string,
+  questionVector: string,
+  minimumSimilarity = MINIMUM_SIMILARITY,
+): Promise<RetrievedChunk[]> {
   const result = await dbPool.query(
     `SELECT chunk.id,
             chunk.document_id,
@@ -51,5 +53,10 @@ export async function findRelevantChunks(userId: string, question: string): Prom
       content: row.content,
       similarity: Number(row.similarity),
     }))
-    .filter((chunk) => chunk.similarity >= MINIMUM_SIMILARITY);
+    .filter((chunk) => chunk.similarity >= minimumSimilarity);
+}
+
+export async function findRelevantChunks(userId: string, question: string) {
+  const questionVector = toVectorLiteral(await embedQuestion(question));
+  return searchChunksByVector(userId, questionVector);
 }
