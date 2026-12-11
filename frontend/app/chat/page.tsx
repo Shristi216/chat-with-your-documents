@@ -6,7 +6,7 @@ import { ExchangeView, type Exchange } from "@/components/chat/exchange";
 import { QuestionBubble } from "@/components/chat/message-bubble";
 import { QuestionForm } from "@/components/chat/question-form";
 import { ChatEmptyState } from "@/components/chat/empty-state";
-import { DocumentPicker } from "@/components/chat/document-picker";
+import { ScopeBar } from "@/components/chat/scope-bar";
 import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { askQuestion, clearChatHistory, fetchChatHistory, fetchDocuments } from "@/lib/api";
@@ -78,8 +78,16 @@ export default function ChatPage() {
     <div className="flex h-screen flex-col">
       <Nav />
 
+      {searchableDocuments.length > 1 && (
+        <ScopeBar
+          documents={searchableDocuments}
+          selectedDocumentId={selectedDocumentId}
+          onSelect={setSelectedDocumentId}
+        />
+      )}
+
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto h-full max-w-3xl px-6 pt-8 pb-10">
+        <div className="mx-auto h-full max-w-3xl px-4 pt-6 pb-10 sm:px-6 sm:pt-8">
           {isLoadingHistory ? null : hasConversation ? (
             <div className="space-y-8">
               <div className="flex justify-end">
@@ -110,14 +118,9 @@ export default function ChatPage() {
       </div>
 
       <div className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-3xl px-6 py-4">
-          <ErrorMessage message={errorMessage} />
-          <div className="mb-2 flex justify-end">
-            <DocumentPicker
-              documents={searchableDocuments}
-              selectedDocumentId={selectedDocumentId}
-              onSelect={setSelectedDocumentId}
-            />
+        <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6 sm:py-4">
+          <div className="mb-2">
+            <ErrorMessage message={errorMessage} />
           </div>
           <QuestionForm isAsking={pendingQuestion !== null} onAsk={handleAsk} />
           <p className="mt-2 text-center text-xs text-slate-400">

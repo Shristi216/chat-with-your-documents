@@ -51,15 +51,42 @@ function splitLongBlock(block: string): string[] {
   return pieces;
 }
 
+// Splitting a page into blocks finds the boundaries; it does not decide where
+// the chunks should be. A heading, a short paragraph and the table under it are
+// three blocks and one idea, and embedding them separately costs three requests
+// to store three fragments that each answer less than the whole would. So
+// consecutive blocks are packed together up to the target size.
+function packBlocksIntoChunks(blocks: string[]): string[] {
+  const chunks: string[] = [];
+  let current = "";
+
+  for (const block of blocks) {
+    for (const piece of splitLongBlock(block)) {
+      if (current.length === 0) {
+        current = piece;
+        continue;
+      }
+
+      if (current.length + piece.length + 1 <= TARGET_CHUNK_CHARACTERS) {
+        current += "\n" + piece;
+      } else {
+        chunks.push(current);
+        current = piece;
+      }
+    }
+  }
+
+  if (current.trim().length > 0) chunks.push(current);
+  return chunks;
+}
+
 export function chunkPages(pages: PageText[]): Chunk[] {
   const chunks: Chunk[] = [];
 
   for (const page of pages) {
-    for (const block of splitIntoBlocks(page.text)) {
-      for (const piece of splitLongBlock(block)) {
-        if (piece.trim().length > 0) {
-          chunks.push({ pageNumber: page.pageNumber, content: piece.trim() });
-        }
+    for (const content of packBlocksIntoChunks(splitIntoBlocks(page.text))) {
+      if (content.trim().length > 0) {
+        chunks.push({ pageNumber: page.pageNumber, content: content.trim() });
       }
     }
   }

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { logOut } from "@/lib/api";
-import { Button } from "@/components/ui/button";
 
 const links = [
   { href: "/documents", label: "Documents" },
@@ -20,26 +19,39 @@ export function Nav() {
   }
 
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <nav className="mx-auto flex max-w-4xl items-center justify-between px-6 py-3">
-        <div className="flex gap-2">
+    <header className="shrink-0 border-b border-slate-200 bg-white">
+      <nav className="mx-auto flex max-w-4xl items-center px-4 py-3 sm:px-6">
+        <Link
+          href="/documents"
+          className="hidden text-sm font-semibold tracking-tight text-slate-900 sm:block"
+        >
+          Chat with your documents
+        </Link>
+
+        <span className="mx-4 hidden h-5 w-px bg-slate-200 sm:block" />
+
+        <div className="flex gap-1">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+              className={`rounded-lg px-3 py-1.5 text-sm transition ${
                 pathname === link.href
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-200"
+                  ? "bg-slate-100 font-medium text-slate-900"
+                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
               {link.label}
             </Link>
           ))}
         </div>
-        <Button variant="quiet" onClick={signOut}>
+
+        <button
+          onClick={signOut}
+          className="ml-auto text-sm text-slate-500 transition hover:text-slate-900"
+        >
           Sign out
-        </Button>
+        </button>
       </nav>
     </header>
   );

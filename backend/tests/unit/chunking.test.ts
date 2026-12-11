@@ -21,7 +21,29 @@ Closing sentence after the table.`,
 
   assert.ok(tableChunk, "the table should be in a chunk");
   assert.ok(tableChunk.content.includes("Gadget"), "all table rows stay together");
-  assert.ok(!tableChunk.content.includes("Intro sentence"), "prose is not mixed into the table");
+  assert.ok(tableChunk.content.includes("$9.50"), "a row keeps its own values");
+});
+
+test("packs small blocks together instead of embedding each one", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: Array.from({ length: 6 }, (_, index) => `Heading ${index}\n\nA short paragraph.`).join(
+        "\n\n",
+      ),
+    },
+  ];
+
+  const chunks = chunkPages(pages);
+
+  assert.equal(chunks.length, 1, "short neighbouring blocks belong in one chunk");
+});
+
+test("still splits once the target size is passed", () => {
+  const longParagraph = "This sentence is here to take up room. ".repeat(80);
+  const chunks = chunkPages([{ pageNumber: 1, text: longParagraph }]);
+
+  assert.ok(chunks.length > 1, "a page far over the target is split");
 });
 
 test("records the page each chunk came from", () => {

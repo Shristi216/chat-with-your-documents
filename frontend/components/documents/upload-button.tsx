@@ -22,7 +22,7 @@ export function UploadButton({ isUploading, onFilesChosen }: UploadButtonProps) 
   }
 
   return (
-    <label className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+    <label className="w-fit cursor-pointer rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800">
       {isUploading ? "Uploading" : "Upload PDFs"}
       <input
         ref={fileInputRef}

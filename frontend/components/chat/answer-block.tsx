@@ -10,7 +10,7 @@ type AnswerBlockProps = {
 export function AnswerBlock({ answer, citations }: AnswerBlockProps) {
   return (
     <div className="flex justify-start">
-      <div className="max-w-[85%]">
+      <div className="max-w-full sm:max-w-[85%]">
         <div className="rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-3">
           <div className="prose-answer text-sm text-slate-800">
             <Markdown>{answer}</Markdown>

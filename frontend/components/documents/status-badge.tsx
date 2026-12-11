@@ -12,13 +12,15 @@ export function documentStage(document: DocumentSummary, isWaitingInQueue: boole
   if (document.status === "ready") return "ready";
   if (document.status === "failed") return "failed";
   if (document.chunks_total === null) return "reading the file";
-  if (isWaitingInQueue) return "waiting its turn";
 
   const percentage = Math.round((document.chunks_done / document.chunks_total) * 100);
-  if (percentage === 0) return "starting";
-  if (percentage >= 99) return "almost there";
 
-  return `preparing ${percentage}%`;
+  // The words say what is happening, the number says how far along it is.
+  if (isWaitingInQueue) return `waiting its turn · ${percentage}%`;
+  if (percentage === 0) return `starting · ${percentage}%`;
+  if (percentage >= 99) return `almost there · ${percentage}%`;
+
+  return `preparing · ${percentage}%`;
 }
 
 type StatusBadgeProps = {
