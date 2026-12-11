@@ -41,9 +41,9 @@ export async function fetchDocuments(): Promise<DocumentSummary[]> {
   return body.documents;
 }
 
-export function uploadDocument(file: File) {
+export function uploadDocuments(files: File[]) {
   const formData = new FormData();
-  formData.append("file", file);
+  for (const file of files) formData.append("files", file);
   return request("/documents", { method: "POST", body: formData });
 }
 

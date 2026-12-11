@@ -6,7 +6,7 @@ import { DocumentList } from "@/components/documents/document-list";
 import { UploadButton } from "@/components/documents/upload-button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { PageHeading } from "@/components/ui/page-heading";
-import { deleteDocument, fetchDocuments, uploadDocument } from "@/lib/api";
+import { deleteDocument, fetchDocuments, uploadDocuments } from "@/lib/api";
 import { useRequireAuth } from "@/lib/use-require-auth";
 import type { DocumentSummary } from "@/lib/types";
 
@@ -39,11 +39,11 @@ export default function DocumentsPage() {
     return () => clearInterval(timer);
   }, [documents, loadDocuments]);
 
-  async function handleUpload(file: File) {
+  async function handleUpload(files: File[]) {
     setErrorMessage("");
     setIsUploading(true);
     try {
-      await uploadDocument(file);
+      await uploadDocuments(files);
       await loadDocuments();
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Upload failed");
@@ -67,9 +67,9 @@ export default function DocumentsPage() {
         <div className="flex items-center justify-between gap-4">
           <PageHeading
             title="Your documents"
-            description="PDF only, up to 25 MB. Uploading the same file name again creates a new version."
+            description="PDFs only, up to 25 MB each. Uploading the same file name again creates a new version."
           />
-          <UploadButton isUploading={isUploading} onFileChosen={handleUpload} />
+          <UploadButton isUploading={isUploading} onFilesChosen={handleUpload} />
         </div>
 
         <div className="mt-4">

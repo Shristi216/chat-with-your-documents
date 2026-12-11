@@ -4,17 +4,17 @@ import { useRef } from "react";
 
 type UploadButtonProps = {
   isUploading: boolean;
-  onFileChosen: (file: File) => Promise<void>;
+  onFilesChosen: (files: File[]) => Promise<void>;
 };
 
-export function UploadButton({ isUploading, onFileChosen }: UploadButtonProps) {
+export function UploadButton({ isUploading, onFilesChosen }: UploadButtonProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) return;
 
-    await onFileChosen(file);
+    await onFilesChosen(files);
 
     // Clearing the input allows the same file to be picked again, which is how
     // a user uploads a corrected version of a document.
@@ -23,11 +23,12 @@ export function UploadButton({ isUploading, onFileChosen }: UploadButtonProps) {
 
   return (
     <label className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
-      {isUploading ? "Uploading" : "Upload PDF"}
+      {isUploading ? "Uploading" : "Upload PDFs"}
       <input
         ref={fileInputRef}
         type="file"
         accept="application/pdf"
+        multiple
         onChange={handleChange}
         disabled={isUploading}
         className="hidden"
