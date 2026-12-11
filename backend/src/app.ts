@@ -1,5 +1,7 @@
 import express from "express";
+import cors from "cors";
 import type { NextFunction, Request, Response } from "express";
+import { config } from "./config.js";
 import { dbPool } from "./db/pool.js";
 import { authRouter } from "./routes/auth.js";
 import { requireAuth } from "./middleware/require-auth.js";
@@ -8,6 +10,7 @@ import { chatRouter } from "./routes/chat.js";
 
 export function createApp() {
   const app = express();
+  app.use(cors({ origin: config.FRONTEND_ORIGIN }));
   app.use(express.json());
 
   app.get("/health", async (_req, res) => {

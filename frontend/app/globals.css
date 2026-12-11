@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+/* react-markdown emits plain tags, so answer formatting is styled here rather
+   than by adding a typography plugin for one small block of text. */
+.prose-answer p {
+  margin-bottom: 0.5rem;
+}
+
+.prose-answer p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-answer strong {
+  font-weight: 600;
+}
+
+.prose-answer ul,
+.prose-answer ol {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.prose-answer ul {
+  list-style: disc;
+}
+
+.prose-answer ol {
+  list-style: decimal;
+}
+
+.prose-answer li {
+  margin-bottom: 0.25rem;
+}
+
+.prose-answer code {
+  border-radius: 0.25rem;
+  background-color: #f1f5f9;
+  padding: 0.1rem 0.3rem;
+  font-size: 0.85em;
+}

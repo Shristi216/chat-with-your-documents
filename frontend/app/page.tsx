@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { logIn, signUp } from "@/lib/api";
+import { readToken, saveToken } from "@/lib/token";
+import { AuthTabs } from "@/components/auth/auth-tabs";
+import { BrandPanel } from "@/components/auth/brand-panel";
+import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/ui/text-field";
+import { PasswordField } from "@/components/ui/password-field";
+import { ErrorMessage } from "@/components/ui/error-message";
+
+export default function AuthPage() {
+  const router = useRouter();
+  const [isNewAccount, setIsNewAccount] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (readToken()) router.replace("/documents");
+  }, [router]);
+
+  function switchTab(nextIsNewAccount: boolean) {
+    setIsNewAccount(nextIsNewAccount);
+    setErrorMessage("");
+  }
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setErrorMessage("");
+    setIsSubmitting(true);
+
+    try {
+      const result = isNewAccount ? await signUp(email, password) : await logIn(email, password);
+      saveToken(result.token);
+      router.replace("/documents");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Something went wrong");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="grid min-h-screen lg:grid-cols-2">
+      <BrandPanel />
+
+      <div className="flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-sm">
+          <h2 className="text-xl font-semibold text-slate-900">
+            {isNewAccount ? "Create your account" : "Welcome back"}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {isNewAccount
+              ? "Your documents are private to this account."
+              : "Sign in to reach your documents."}
+          </p>
+
+          <div className="mt-6">
+            <AuthTabs isNewAccount={isNewAccount} onChange={switchTab} />
+          </div>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <TextField
+              label="Email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <PasswordField
+              label="Password"
+              required
+              minLength={8}
+              autoComplete={isNewAccount ? "new-password" : "current-password"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              hint={isNewAccount ? "At least 8 characters" : undefined}
+            />
+
+            <ErrorMessage message={errorMessage} />
+
+            <Button type="submit" disabled={isSubmitting} className="w-full">
+              {isSubmitting ? "Please wait" : isNewAccount ? "Create account" : "Sign in"}
+            </Button>
+          </form>
+        </div>
+      </div>
+    </main>
+  );
+}

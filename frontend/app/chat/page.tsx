@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Nav } from "@/components/nav";
+import { ExchangeView, type Exchange } from "@/components/chat/exchange";
+import { QuestionBubble } from "@/components/chat/message-bubble";
+import { QuestionForm } from "@/components/chat/question-form";
+import { ChatEmptyState } from "@/components/chat/empty-state";
+import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
+import { ErrorMessage } from "@/components/ui/error-message";
+import { askQuestion, fetchDocuments } from "@/lib/api";
+import { useRequireAuth } from "@/lib/use-require-auth";
+import type { DocumentSummary } from "@/lib/types";
+
+export default function ChatPage() {
+  const isSignedIn = useRequireAuth();
+  const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const scrollAnchorRef = useRef<HTMLDivElement>(null);
+
+  // The empty state names the documents that can actually be searched, so the
+  // user is never invited to ask about files that are missing or still parsing.
+  useEffect(() => {
+    if (isSignedIn) fetchDocuments().then(setDocuments).catch(() => setDocuments([]));
+  }, [isSignedIn]);
+
+  useEffect(() => {
+    scrollAnchorRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [exchanges, pendingQuestion]);
+
+  // The question is shown straight away and the answer fills in underneath, so
+  // the user can see what was asked while the search runs.
+  async function handleAsk(question: string) {
+    setErrorMessage("");
+    setPendingQuestion(question);
+
+    try {
+      const result = await askQuestion(question);
+      setExchanges((previous) => [
+        ...previous,
+        { question, answer: result.answer, citations: result.citations },
+      ]);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not get an answer");
+    } finally {
+      setPendingQuestion(null);
+    }
+  }
+
+  if (!isSignedIn) return null;
+
+  return (
+    <div className="flex h-screen flex-col">
+      <Nav />
+
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto h-full max-w-3xl px-6 pt-8 pb-10">
+          {exchanges.length === 0 && !pendingQuestion ? (
+            <ChatEmptyState documents={documents} />
+          ) : (
+            <div className="space-y-8">
+              {exchanges.map((exchange, index) => (
+                <ExchangeView key={index} exchange={exchange} />
+              ))}
+              {pendingQuestion && (
+                <div className="space-y-4">
+                  <QuestionBubble question={pendingQuestion} />
+                  <ThinkingIndicator />
+                </div>
+              )}
+            </div>
+          )}
+          <div ref={scrollAnchorRef} />
+        </div>
+      </div>
+
+      <div className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-3xl px-6 py-4">
+          <ErrorMessage message={errorMessage} />
+          <QuestionForm isAsking={pendingQuestion !== null} onAsk={handleAsk} />
+          <p className="mt-2 text-center text-xs text-slate-400">
+            Answers are drawn only from your uploaded documents.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
