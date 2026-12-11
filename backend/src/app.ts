@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { dbPool } from "./db/pool.js";
 import { authRouter } from "./routes/auth.js";
 import { requireAuth } from "./middleware/require-auth.js";
+import { documentsRouter } from "./routes/documents.js";
 
 export function createApp() {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp() {
   });
 
   app.use("/auth", authRouter);
+  app.use("/documents", documentsRouter);
 
   app.get("/me", requireAuth, async (req, res) => {
     const found = await dbPool.query("SELECT id, email FROM users WHERE id = $1", [req.userId]);
