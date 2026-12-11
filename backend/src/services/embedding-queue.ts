@@ -61,7 +61,3 @@ export function enqueueEmbedding<T>(priority: "question" | "document", run: () =
     void work();
   });
 }
-
-export function queuedEmbeddingCount() {
-  return questionTasks.length + documentTasks.length;
-}
