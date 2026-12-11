@@ -1,0 +1,33 @@
+import express from "express";
+import type { NextFunction, Request, Response } from "express";
+import { dbPool } from "./db/pool.js";
+import { authRouter } from "./routes/auth.js";
+import { requireAuth } from "./middleware/require-auth.js";
+
+export function createApp() {
+  const app = express();
+  app.use(express.json());
+
+  app.get("/health", async (_req, res) => {
+    try {
+      await dbPool.query("SELECT 1");
+      res.json({ status: "ok", database: "connected" });
+    } catch {
+      res.status(503).json({ status: "error", database: "unreachable" });
+    }
+  });
+
+  app.use("/auth", authRouter);
+
+  app.get("/me", requireAuth, async (req, res) => {
+    const found = await dbPool.query("SELECT id, email FROM users WHERE id = $1", [req.userId]);
+    res.json({ user: found.rows[0] });
+  });
+
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error(error);
+    res.status(500).json({ error: "Something went wrong" });
+  });
+
+  return app;
+}
