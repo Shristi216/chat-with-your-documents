@@ -8,7 +8,7 @@ import { QuestionForm } from "@/components/chat/question-form";
 import { ChatEmptyState } from "@/components/chat/empty-state";
 import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { askQuestion, fetchDocuments } from "@/lib/api";
+import { askQuestion, clearChatHistory, fetchChatHistory, fetchDocuments } from "@/lib/api";
 import { useRequireAuth } from "@/lib/use-require-auth";
 import type { DocumentSummary } from "@/lib/types";
 
@@ -18,12 +18,22 @@ export default function ChatPage() {
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const scrollAnchorRef = useRef<HTMLDivElement>(null);
 
-  // The empty state names the documents that can actually be searched, so the
-  // user is never invited to ask about files that are missing or still parsing.
+  // Past answers come back from the server, so a refresh or a different device
+  // shows the same conversation rather than an empty page.
   useEffect(() => {
-    if (isSignedIn) fetchDocuments().then(setDocuments).catch(() => setDocuments([]));
+    if (!isSignedIn) return;
+
+    fetchChatHistory()
+      .then(setExchanges)
+      .catch(() => setExchanges([]))
+      .finally(() => setIsLoadingHistory(false));
+
+    fetchDocuments()
+      .then(setDocuments)
+      .catch(() => setDocuments([]));
   }, [isSignedIn]);
 
   useEffect(() => {
@@ -49,7 +59,15 @@ export default function ChatPage() {
     }
   }
 
+  async function handleClear() {
+    if (!confirm("Delete this conversation?")) return;
+    await clearChatHistory();
+    setExchanges([]);
+  }
+
   if (!isSignedIn) return null;
+
+  const hasConversation = exchanges.length > 0 || pendingQuestion !== null;
 
   return (
     <div className="flex h-screen flex-col">
@@ -57,13 +75,21 @@ export default function ChatPage() {
 
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto h-full max-w-3xl px-6 pt-8 pb-10">
-          {exchanges.length === 0 && !pendingQuestion ? (
-            <ChatEmptyState documents={documents} />
-          ) : (
+          {isLoadingHistory ? null : hasConversation ? (
             <div className="space-y-8">
+              <div className="flex justify-end">
+                <button
+                  onClick={handleClear}
+                  className="text-xs text-slate-500 underline underline-offset-4 hover:text-slate-900"
+                >
+                  Clear conversation
+                </button>
+              </div>
+
               {exchanges.map((exchange, index) => (
                 <ExchangeView key={index} exchange={exchange} />
               ))}
+
               {pendingQuestion && (
                 <div className="space-y-4">
                   <QuestionBubble question={pendingQuestion} />
@@ -71,6 +97,8 @@ export default function ChatPage() {
                 </div>
               )}
             </div>
+          ) : (
+            <ChatEmptyState documents={documents} />
           )}
           <div ref={scrollAnchorRef} />
         </div>

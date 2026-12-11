@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { config } from "../config.js";
+import { withRetry } from "./retry.js";
 
 export const EMBEDDING_DIMENSIONS = 768;
 
@@ -19,11 +20,13 @@ function wait(milliseconds: number) {
 // question asked about it are not the same kind of text, and telling the model
 // which one it is given measurably improves retrieval.
 async function embedOne(text: string, taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY") {
-  const response = await gemini.models.embedContent({
-    model: EMBEDDING_MODEL,
-    contents: text,
-    config: { taskType, outputDimensionality: EMBEDDING_DIMENSIONS },
-  });
+  const response = await withRetry(() =>
+    gemini.models.embedContent({
+      model: EMBEDDING_MODEL,
+      contents: text,
+      config: { taskType, outputDimensionality: EMBEDDING_DIMENSIONS },
+    }),
+  );
 
   const values = response.embeddings?.[0]?.values;
   if (!values) throw new Error("Embedding response contained no vector");

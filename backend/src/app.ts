@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import { dbPool } from "./db/pool.js";
 import { authRouter } from "./routes/auth.js";
 import { requireAuth } from "./middleware/require-auth.js";
+import { authRateLimit } from "./middleware/rate-limit.js";
 import { documentsRouter } from "./routes/documents.js";
 import { chatRouter } from "./routes/chat.js";
 
@@ -22,7 +23,7 @@ export function createApp() {
     }
   });
 
-  app.use("/auth", authRouter);
+  app.use("/auth", authRateLimit, authRouter);
   app.use("/documents", documentsRouter);
   app.use("/chat", chatRouter);
 

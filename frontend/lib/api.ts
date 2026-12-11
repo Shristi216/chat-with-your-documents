@@ -1,5 +1,5 @@
 import { readToken } from "./token";
-import type { Answer, AuthResult, DocumentSummary } from "./types";
+import type { Answer, AuthResult, DocumentSummary, StoredExchange } from "./types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -49,6 +49,15 @@ export function uploadDocument(file: File) {
 
 export function deleteDocument(documentId: string) {
   return request(`/documents/${documentId}`, { method: "DELETE" });
+}
+
+export async function fetchChatHistory(): Promise<StoredExchange[]> {
+  const body = await request("/chat");
+  return body.exchanges;
+}
+
+export function clearChatHistory() {
+  return request("/chat", { method: "DELETE" });
 }
 
 export function askQuestion(question: string): Promise<Answer> {

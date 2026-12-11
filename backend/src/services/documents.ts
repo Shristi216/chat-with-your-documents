@@ -4,6 +4,7 @@ import { dbPool } from "../db/pool.js";
 import { extractPdfPages } from "./pdf.js";
 import { chunkPages } from "./chunking.js";
 import { embedDocumentChunks, toVectorLiteral } from "./embeddings.js";
+import { deleteExchangesCitingDocument } from "./chat-history.js";
 
 export const UPLOADS_DIRECTORY = path.resolve("uploads");
 
@@ -107,6 +108,24 @@ export async function processDocument(documentId: string, userId: string, stored
   }
 }
 
+// Processing runs in this process, so a restart loses whatever was in flight
+// and leaves the row stuck on 'processing'. On startup those documents are
+// picked up again from the beginning, after discarding any chunks the
+// interrupted run had already written.
+export async function resumeInterruptedDocuments() {
+  const interrupted = await dbPool.query<{ id: string; user_id: string; stored_file_path: string }>(
+    "SELECT id, user_id, stored_file_path FROM documents WHERE status = 'processing'",
+  );
+
+  for (const document of interrupted.rows) {
+    await dbPool.query("DELETE FROM document_chunks WHERE document_id = $1", [document.id]);
+    console.log(`Resuming interrupted document ${document.id}`);
+    void processDocument(document.id, document.user_id, document.stored_file_path);
+  }
+
+  return interrupted.rowCount ?? 0;
+}
+
 // The row is removed first; its chunks go with it through ON DELETE CASCADE.
 // The stored file is deleted after, so nothing is left behind on disk.
 export async function deleteDocument(userId: string, documentId: string) {
@@ -117,6 +136,7 @@ export async function deleteDocument(userId: string, documentId: string) {
 
   if (deleted.rowCount === 0) return false;
 
+  await deleteExchangesCitingDocument(userId, documentId);
   await fs.rm(deleted.rows[0].stored_file_path, { force: true });
   return true;
 }

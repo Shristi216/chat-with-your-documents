@@ -23,6 +23,14 @@ export type Answer = {
   citations: Citation[];
 };
 
+export type StoredExchange = {
+  id: string;
+  question: string;
+  answer: string;
+  citations: Citation[];
+  created_at: string;
+};
+
 export type AuthResult = {
   token: string;
   user: { id: string; email: string };
