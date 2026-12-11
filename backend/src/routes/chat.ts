@@ -1,15 +1,10 @@
 import { Router } from "express";
-import { z } from "zod";
+import { questionSchema } from "./chat.schema.js";
 import { requireAuth } from "../middleware/require-auth.js";
 import { chatRateLimit } from "../middleware/rate-limit.js";
 import { answerQuestion } from "../services/answers.js";
 import { clearExchanges, listExchanges, saveExchange } from "../services/chat-history.js";
-
-const questionSchema = z.object({
-  question: z.string().min(1).max(1000),
-  // Optional: restrict the answer to a single document the user picked.
-  documentId: z.string().uuid().nullish(),
-});
+import { AppError, ErrorCodes } from "../shared/errors.js";
 
 export const chatRouter = Router();
 
@@ -28,8 +23,10 @@ chatRouter.delete("/", async (req, res) => {
 chatRouter.post("/", chatRateLimit, async (req, res) => {
   const parsed = questionSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "A question of up to 1000 characters is required" });
-    return;
+    throw AppError.badRequest(
+      ErrorCodes.INVALID_INPUT,
+      "A question of up to 1000 characters is required",
+    );
   }
 
   const { question, documentId } = parsed.data;

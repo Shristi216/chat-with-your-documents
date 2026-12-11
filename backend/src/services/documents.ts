@@ -6,6 +6,7 @@ import { chunkPages } from "./chunking.js";
 import { embedDocumentChunks, toVectorLiteral } from "./embeddings.js";
 import { deleteExchangesCitingDocument } from "./chat-history.js";
 import { toUserFacingFailure } from "./failure-messages.js";
+import { logger } from "../shared/logger.js";
 
 export const UPLOADS_DIRECTORY = path.resolve("uploads");
 
@@ -116,7 +117,10 @@ export async function processDocument(documentId: string, userId: string, stored
       client.release();
     }
   } catch (error) {
-    console.error(`Failed to process document ${documentId}:`, error);
+    logger.error(
+      { documentId, cause: error instanceof Error ? error.message : String(error) },
+      "Failed to index document",
+    );
 
     await dbPool.query("UPDATE documents SET status = 'failed', failure_reason = $2 WHERE id = $1", [
       documentId,
@@ -139,7 +143,7 @@ export async function resumeInterruptedDocuments() {
     await dbPool.query("UPDATE documents SET chunks_done = 0, chunks_total = NULL WHERE id = $1", [
       document.id,
     ]);
-    console.log(`Resuming interrupted document ${document.id}`);
+    logger.info({ documentId: document.id }, "Resuming interrupted document");
     void processDocument(document.id, document.user_id, document.stored_file_path);
   }
 

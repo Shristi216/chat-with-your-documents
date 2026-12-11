@@ -1,24 +1,22 @@
 import { Router } from "express";
-import { z } from "zod";
+import { credentialsSchema } from "./auth.schema.js";
 import { dbPool } from "../db/pool.js";
 import { hashPassword, verifyPassword } from "../auth/passwords.js";
 import { createAccessToken } from "../auth/tokens.js";
 import { clearAuthCookie, setAuthCookie } from "../auth/cookies.js";
-
-const credentialsSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
+import { AppError, ErrorCodes } from "../shared/errors.js";
 
 type UserRow = { id: string; email: string; password_hash: string };
+
+// Postgres raises this when the lowercased email index is violated.
+const UNIQUE_VIOLATION = "23505";
 
 export const authRouter = Router();
 
 authRouter.post("/signup", async (req, res) => {
   const credentials = credentialsSchema.safeParse(req.body);
   if (!credentials.success) {
-    res.status(400).json({ error: credentials.error.issues[0].message });
-    return;
+    throw AppError.badRequest(ErrorCodes.INVALID_INPUT, credentials.error.issues[0].message);
   }
 
   const { email, password } = credentials.data;
@@ -29,14 +27,16 @@ authRouter.post("/signup", async (req, res) => {
       "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email",
       [email, passwordHash],
     );
+
     const user = inserted.rows[0];
     setAuthCookie(res, createAccessToken(user.id));
     res.status(201).json({ user: { id: user.id, email: user.email } });
   } catch (error) {
-    // 23505 is Postgres' unique-violation code, raised by the lowercased email index.
-    if (error instanceof Error && "code" in error && error.code === "23505") {
-      res.status(409).json({ error: "An account with this email already exists" });
-      return;
+    if (error instanceof Error && "code" in error && error.code === UNIQUE_VIOLATION) {
+      throw AppError.conflict(
+        ErrorCodes.EMAIL_ALREADY_REGISTERED,
+        "An account with this email already exists",
+      );
     }
     throw error;
   }
@@ -50,8 +50,7 @@ authRouter.post("/logout", (_req, res) => {
 authRouter.post("/login", async (req, res) => {
   const credentials = credentialsSchema.safeParse(req.body);
   if (!credentials.success) {
-    res.status(400).json({ error: "Invalid email or password" });
-    return;
+    throw AppError.unauthorized(ErrorCodes.INVALID_CREDENTIALS, "Invalid email or password");
   }
 
   const { email, password } = credentials.data;
@@ -61,11 +60,10 @@ authRouter.post("/login", async (req, res) => {
   );
   const user = found.rows[0];
 
-  // The same message is returned for an unknown email and a wrong password so
-  // the response cannot be used to discover which emails are registered.
+  // The same error is returned for an unknown email and a wrong password so the
+  // response cannot be used to discover which emails are registered.
   if (!user || !(await verifyPassword(password, user.password_hash))) {
-    res.status(401).json({ error: "Invalid email or password" });
-    return;
+    throw AppError.unauthorized(ErrorCodes.INVALID_CREDENTIALS, "Invalid email or password");
   }
 
   setAuthCookie(res, createAccessToken(user.id));

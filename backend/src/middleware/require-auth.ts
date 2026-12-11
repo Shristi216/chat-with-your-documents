@@ -1,6 +1,7 @@
-import type { Request, Response, NextFunction } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { readUserIdFromToken } from "../auth/tokens.js";
 import { AUTH_COOKIE_NAME } from "../auth/cookies.js";
+import { AppError, ErrorCodes } from "../shared/errors.js";
 
 declare global {
   namespace Express {
@@ -10,7 +11,7 @@ declare global {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   // The browser sends the session cookie. The bearer header is kept so the API
   // can still be exercised from a terminal.
   const authorizationHeader = req.header("authorization") ?? "";
@@ -18,14 +19,12 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   const token = req.cookies?.[AUTH_COOKIE_NAME] ?? bearerToken;
 
   if (!token) {
-    res.status(401).json({ error: "Missing authentication token" });
-    return;
+    throw AppError.unauthorized(ErrorCodes.NOT_AUTHENTICATED, "Missing authentication token");
   }
 
   const userId = readUserIdFromToken(token);
   if (!userId) {
-    res.status(401).json({ error: "Invalid or expired token" });
-    return;
+    throw AppError.unauthorized(ErrorCodes.NOT_AUTHENTICATED, "Invalid or expired token");
   }
 
   req.userId = userId;

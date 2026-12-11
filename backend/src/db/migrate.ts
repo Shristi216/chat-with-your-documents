@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dbPool } from "./pool.js";
+import { logger } from "../shared/logger.js";
 
 const migrationsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../migrations");
 
@@ -28,7 +29,7 @@ export async function runMigrations() {
       await client.query(sql);
       await client.query("INSERT INTO schema_migrations (file_name) VALUES ($1)", [fileName]);
       await client.query("COMMIT");
-      console.log(`Applied migration ${fileName}`);
+      logger.info({ migration: fileName }, "Applied migration");
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;

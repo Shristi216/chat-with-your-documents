@@ -1,12 +1,12 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import type { NextFunction, Request, Response } from "express";
 import { config } from "./config.js";
 import { dbPool } from "./db/pool.js";
 import { authRouter } from "./routes/auth.js";
 import { requireAuth } from "./middleware/require-auth.js";
 import { authRateLimit } from "./middleware/rate-limit.js";
+import { errorHandler } from "./middleware/error-handler.js";
 import { documentsRouter } from "./routes/documents.js";
 import { chatRouter } from "./routes/chat.js";
 
@@ -34,10 +34,7 @@ export function createApp() {
     res.json({ user: found.rows[0] });
   });
 
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    console.error(error);
-    res.status(500).json({ error: "Something went wrong" });
-  });
+  app.use(errorHandler);
 
   return app;
 }

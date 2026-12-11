@@ -2,8 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
-import multer, { MulterError } from "multer";
-import type { NextFunction, Request, Response } from "express";
+import multer from "multer";
 import { requireAuth } from "../middleware/require-auth.js";
 import {
   UPLOADS_DIRECTORY,
@@ -12,6 +11,7 @@ import {
   listDocuments,
   processDocument,
 } from "../services/documents.js";
+import { AppError, ErrorCodes } from "../shared/errors.js";
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const MAX_FILES_PER_UPLOAD = 10;
@@ -21,7 +21,7 @@ const upload = multer({
   limits: { fileSize: MAX_UPLOAD_BYTES, files: MAX_FILES_PER_UPLOAD },
   fileFilter: (_req, file, callback) => {
     if (file.mimetype !== "application/pdf") {
-      callback(new Error("Only PDF files are supported"));
+      callback(AppError.badRequest(ErrorCodes.UNSUPPORTED_FILE_TYPE, "Only PDF files are supported"));
       return;
     }
     callback(null, true);
@@ -40,8 +40,7 @@ documentsRouter.post("/", upload.array("files", MAX_FILES_PER_UPLOAD), async (re
   const uploadedFiles = (req.files ?? []) as Express.Multer.File[];
 
   if (uploadedFiles.length === 0) {
-    res.status(400).json({ error: "No file uploaded" });
-    return;
+    throw AppError.badRequest(ErrorCodes.INVALID_INPUT, "No file uploaded");
   }
 
   // Files are stored under a random name so one user cannot guess or overwrite
@@ -58,8 +57,8 @@ documentsRouter.post("/", upload.array("files", MAX_FILES_PER_UPLOAD), async (re
     const fileName = path.basename(uploadedFile.originalname);
     const documentId = await createDocument(req.userId, fileName, storedFilePath, uploadedFile.size);
 
-    // Parsing and embedding take too long to hold the request open, so the
-    // response returns immediately and the client polls for status.
+    // Indexing takes too long to hold the request open, so the response returns
+    // immediately and the client polls for status.
     setImmediate(() => processDocument(documentId, req.userId, storedFilePath));
 
     accepted.push({ id: documentId, fileName, status: "processing" });
@@ -68,31 +67,11 @@ documentsRouter.post("/", upload.array("files", MAX_FILES_PER_UPLOAD), async (re
   res.status(202).json({ documents: accepted });
 });
 
-// Multer rejects a non-PDF or an oversized file by passing an error here, which
-// would otherwise surface as a generic 500.
-documentsRouter.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
-  if (error instanceof MulterError) {
-    const message =
-      error.code === "LIMIT_FILE_SIZE"
-        ? "Each file must be 25 MB or smaller"
-        : "Too many files. Upload up to 10 at a time.";
-    res.status(400).json({ error: message });
-    return;
-  }
-
-  if (error instanceof Error && error.message === "Only PDF files are supported") {
-    res.status(400).json({ error: error.message });
-    return;
-  }
-
-  next(error);
-});
-
 documentsRouter.delete("/:id", async (req, res) => {
   const wasDeleted = await deleteDocument(req.userId, req.params.id);
   if (!wasDeleted) {
-    res.status(404).json({ error: "Document not found" });
-    return;
+    throw AppError.notFound(ErrorCodes.DOCUMENT_NOT_FOUND, "Document not found");
   }
+
   res.status(204).end();
 });
