@@ -40,7 +40,13 @@ export function SourceList({ citations }: { citations: Citation[] }) {
           <p className="text-xs font-medium text-slate-500">
             {openCitation.fileName} · page {openCitation.pageNumber}
           </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-700">{openCitation.excerpt}</p>
+          {/* The whole passage the answer drew on, kept as it sits in the
+              document so columns in a table still line up. */}
+          <pre className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700">
+            {/* Answers stored before citations carried the full passage only
+                have the preview, so fall back to it. */}
+            {openCitation.context ?? openCitation.excerpt}
+          </pre>
         </div>
       )}
     </div>

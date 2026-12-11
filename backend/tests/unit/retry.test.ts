@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { withRetry } from "../../src/services/retry.js";
+import { MAX_ATTEMPTS, withRetry } from "../../src/services/retry.js";
+
+const FAST = { firstDelayMs: 1 };
 
 function networkError() {
   return new Error("fetch failed");
@@ -13,7 +15,7 @@ test("retries a network failure and returns the later success", async () => {
     attempts++;
     if (attempts < 2) throw networkError();
     return "done";
-  });
+  }, FAST);
 
   assert.equal(result, "done");
   assert.equal(attempts, 2);
@@ -27,7 +29,7 @@ test("does not retry a request the provider rejected as invalid", async () => {
     withRetry(async () => {
       attempts++;
       throw badRequest;
-    }),
+    }, FAST),
   );
 
   assert.equal(attempts, 1);
@@ -40,8 +42,28 @@ test("gives up after the attempt limit", async () => {
     withRetry(async () => {
       attempts++;
       throw networkError();
-    }),
+    }, FAST),
   );
 
-  assert.equal(attempts, 3);
+  assert.equal(attempts, MAX_ATTEMPTS);
+});
+
+test("waits as long as the provider asked before trying again", async () => {
+  const rateLimited = Object.assign(
+    new Error(`{"error":{"code":429,"details":[{"retryDelay":"2s"}]}}`),
+    { status: 429 },
+  );
+
+  let attempts = 0;
+  const startedAt = Date.now();
+
+  const result = await withRetry(async () => {
+    attempts++;
+    if (attempts < 2) throw rateLimited;
+    return "done";
+  }, FAST);
+
+  // The requested two seconds must win over the one-millisecond test backoff.
+  assert.equal(result, "done");
+  assert.ok(Date.now() - startedAt >= 2000, "a stated retry delay must be honoured");
 });

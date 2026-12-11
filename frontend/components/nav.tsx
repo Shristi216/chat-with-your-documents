@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { clearToken } from "@/lib/token";
+import { logOut } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 const links = [
@@ -14,8 +14,8 @@ export function Nav() {
   const pathname = usePathname();
   const router = useRouter();
 
-  function signOut() {
-    clearToken();
+  async function signOut() {
+    await logOut();
     router.replace("/");
   }
 

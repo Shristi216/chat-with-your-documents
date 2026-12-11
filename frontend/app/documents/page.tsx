@@ -7,7 +7,7 @@ import { UploadButton } from "@/components/documents/upload-button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { PageHeading } from "@/components/ui/page-heading";
 import { deleteDocument, fetchDocuments, uploadDocuments } from "@/lib/api";
-import { useRequireAuth } from "@/lib/use-require-auth";
+import { useRequireAuth } from "@/lib/session";
 import type { DocumentSummary } from "@/lib/types";
 
 const POLL_INTERVAL_MS = 2000;
@@ -52,9 +52,13 @@ export default function DocumentsPage() {
     }
   }
 
-  async function handleDelete(documentId: string) {
-    if (!confirm("Delete this document and everything taken from it?")) return;
-    await deleteDocument(documentId);
+  async function handleDelete(document: DocumentSummary) {
+    const confirmed = confirm(
+      `Delete "${document.file_name}"?\n\nIts text, its search index and any past answers that quoted it are removed too.`,
+    );
+    if (!confirmed) return;
+
+    await deleteDocument(document.id);
     await loadDocuments();
   }
 

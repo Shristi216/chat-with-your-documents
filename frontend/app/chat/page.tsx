@@ -6,10 +6,11 @@ import { ExchangeView, type Exchange } from "@/components/chat/exchange";
 import { QuestionBubble } from "@/components/chat/message-bubble";
 import { QuestionForm } from "@/components/chat/question-form";
 import { ChatEmptyState } from "@/components/chat/empty-state";
+import { DocumentPicker } from "@/components/chat/document-picker";
 import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { askQuestion, clearChatHistory, fetchChatHistory, fetchDocuments } from "@/lib/api";
-import { useRequireAuth } from "@/lib/use-require-auth";
+import { useRequireAuth } from "@/lib/session";
 import type { DocumentSummary } from "@/lib/types";
 
 export default function ChatPage() {
@@ -18,6 +19,7 @@ export default function ChatPage() {
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const scrollAnchorRef = useRef<HTMLDivElement>(null);
 
@@ -47,7 +49,7 @@ export default function ChatPage() {
     setPendingQuestion(question);
 
     try {
-      const result = await askQuestion(question);
+      const result = await askQuestion(question, selectedDocumentId);
       setExchanges((previous) => [
         ...previous,
         { question, answer: result.answer, citations: result.citations },
@@ -68,6 +70,9 @@ export default function ChatPage() {
   if (!isSignedIn) return null;
 
   const hasConversation = exchanges.length > 0 || pendingQuestion !== null;
+  const searchableDocuments = documents.filter(
+    (document) => document.status === "ready" && document.is_current_version,
+  );
 
   return (
     <div className="flex h-screen flex-col">
@@ -107,6 +112,13 @@ export default function ChatPage() {
       <div className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-3xl px-6 py-4">
           <ErrorMessage message={errorMessage} />
+          <div className="mb-2 flex justify-end">
+            <DocumentPicker
+              documents={searchableDocuments}
+              selectedDocumentId={selectedDocumentId}
+              onSelect={setSelectedDocumentId}
+            />
+          </div>
           <QuestionForm isAsking={pendingQuestion !== null} onAsk={handleAsk} />
           <p className="mt-2 text-center text-xs text-slate-400">
             Answers are drawn only from your uploaded documents.

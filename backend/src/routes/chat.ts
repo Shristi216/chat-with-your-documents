@@ -7,6 +7,8 @@ import { clearExchanges, listExchanges, saveExchange } from "../services/chat-hi
 
 const questionSchema = z.object({
   question: z.string().min(1).max(1000),
+  // Optional: restrict the answer to a single document the user picked.
+  documentId: z.string().uuid().nullish(),
 });
 
 export const chatRouter = Router();
@@ -30,8 +32,8 @@ chatRouter.post("/", chatRateLimit, async (req, res) => {
     return;
   }
 
-  const { question } = parsed.data;
-  const result = await answerQuestion(req.userId, question);
+  const { question, documentId } = parsed.data;
+  const result = await answerQuestion(req.userId, question, documentId ?? null);
   await saveExchange(req.userId, question, result.answer, result.citations);
 
   res.json(result);

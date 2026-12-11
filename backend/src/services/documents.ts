@@ -5,6 +5,7 @@ import { extractPdfPages } from "./pdf.js";
 import { chunkPages } from "./chunking.js";
 import { embedDocumentChunks, toVectorLiteral } from "./embeddings.js";
 import { deleteExchangesCitingDocument } from "./chat-history.js";
+import { toUserFacingFailure } from "./failure-messages.js";
 
 export const UPLOADS_DIRECTORY = path.resolve("uploads");
 
@@ -13,6 +14,8 @@ export type DocumentRow = {
   file_name: string;
   byte_size: string;
   page_count: number | null;
+  chunks_total: number | null;
+  chunks_done: number;
   version: number;
   is_current_version: boolean;
   status: string;
@@ -23,7 +26,7 @@ export type DocumentRow = {
 export async function listDocuments(userId: string) {
   const result = await dbPool.query<DocumentRow>(
     `SELECT id, file_name, byte_size, page_count, version, is_current_version,
-            status, failure_reason, created_at
+            status, failure_reason, chunks_total, chunks_done, created_at
      FROM documents
      WHERE user_id = $1
      ORDER BY created_at DESC`,
@@ -76,7 +79,20 @@ export async function processDocument(documentId: string, userId: string, stored
       throw new Error("No readable text found. Scanned PDFs are not supported yet.");
     }
 
-    const vectors = await embedDocumentChunks(chunks.map((chunk) => chunk.content));
+    await dbPool.query("UPDATE documents SET chunks_total = $2, chunks_done = 0 WHERE id = $1", [
+      documentId,
+      chunks.length,
+    ]);
+
+    const vectors = await embedDocumentChunks(
+      chunks.map((chunk) => chunk.content),
+      async (completed) => {
+        await dbPool.query("UPDATE documents SET chunks_done = $2 WHERE id = $1", [
+          documentId,
+          completed,
+        ]);
+      },
+    );
 
     const client = await dbPool.connect();
     try {
@@ -100,10 +116,11 @@ export async function processDocument(documentId: string, userId: string, stored
       client.release();
     }
   } catch (error) {
-    const reason = error instanceof Error ? error.message : "Processing failed";
+    console.error(`Failed to process document ${documentId}:`, error);
+
     await dbPool.query("UPDATE documents SET status = 'failed', failure_reason = $2 WHERE id = $1", [
       documentId,
-      reason,
+      toUserFacingFailure(error),
     ]);
   }
 }
@@ -119,6 +136,9 @@ export async function resumeInterruptedDocuments() {
 
   for (const document of interrupted.rows) {
     await dbPool.query("DELETE FROM document_chunks WHERE document_id = $1", [document.id]);
+    await dbPool.query("UPDATE documents SET chunks_done = 0, chunks_total = NULL WHERE id = $1", [
+      document.id,
+    ]);
     console.log(`Resuming interrupted document ${document.id}`);
     void processDocument(document.id, document.user_id, document.stored_file_path);
   }
@@ -129,14 +149,29 @@ export async function resumeInterruptedDocuments() {
 // The row is removed first; its chunks go with it through ON DELETE CASCADE.
 // The stored file is deleted after, so nothing is left behind on disk.
 export async function deleteDocument(userId: string, documentId: string) {
-  const deleted = await dbPool.query<{ stored_file_path: string }>(
-    "DELETE FROM documents WHERE id = $1 AND user_id = $2 RETURNING stored_file_path",
+  const deleted = await dbPool.query<{ stored_file_path: string; file_name: string }>(
+    "DELETE FROM documents WHERE id = $1 AND user_id = $2 RETURNING stored_file_path, file_name",
     [documentId, userId],
   );
 
   if (deleted.rowCount === 0) return false;
 
+  const { stored_file_path: storedFilePath, file_name: fileName } = deleted.rows[0];
+
+  // Deleting the newest version of a file should leave the one before it in
+  // use again, not leave the whole file unsearchable.
+  await dbPool.query(
+    `UPDATE documents SET is_current_version = true
+     WHERE id = (
+       SELECT id FROM documents
+       WHERE user_id = $1 AND file_name = $2
+       ORDER BY version DESC
+       LIMIT 1
+     )`,
+    [userId, fileName],
+  );
+
   await deleteExchangesCitingDocument(userId, documentId);
-  await fs.rm(deleted.rows[0].stored_file_path, { force: true });
+  await fs.rm(storedFilePath, { force: true });
   return true;
 }

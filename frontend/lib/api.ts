@@ -1,16 +1,13 @@
-import { readToken } from "./token";
 import type { Answer, AuthResult, DocumentSummary, StoredExchange } from "./types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 async function request(path: string, options: RequestInit = {}) {
-  const token = readToken();
+  // The session cookie is httpOnly, so it is attached by the browser rather
+  // than by this code. "include" is required because the API is on another port.
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    headers: {
-      ...(options.headers ?? {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    credentials: "include",
   });
 
   if (response.status === 204) return null;
@@ -18,6 +15,14 @@ async function request(path: string, options: RequestInit = {}) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error ?? "Request failed");
   return body;
+}
+
+export function fetchCurrentUser(): Promise<{ user: { id: string; email: string } }> {
+  return request("/me");
+}
+
+export function logOut() {
+  return request("/auth/logout", { method: "POST" });
 }
 
 export function signUp(email: string, password: string): Promise<AuthResult> {
@@ -60,10 +65,10 @@ export function clearChatHistory() {
   return request("/chat", { method: "DELETE" });
 }
 
-export function askQuestion(question: string): Promise<Answer> {
+export function askQuestion(question: string, documentId: string | null): Promise<Answer> {
   return request("/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, documentId }),
   });
 }

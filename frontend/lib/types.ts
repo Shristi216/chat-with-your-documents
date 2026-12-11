@@ -3,6 +3,8 @@ export type DocumentSummary = {
   file_name: string;
   byte_size: string;
   page_count: number | null;
+  chunks_total: number | null;
+  chunks_done: number;
   version: number;
   is_current_version: boolean;
   status: string;
@@ -16,6 +18,7 @@ export type Citation = {
   fileName: string;
   pageNumber: number;
   excerpt: string;
+  context?: string;
 };
 
 export type Answer = {
@@ -32,6 +35,5 @@ export type StoredExchange = {
 };
 
 export type AuthResult = {
-  token: string;
   user: { id: string; email: string };
 };

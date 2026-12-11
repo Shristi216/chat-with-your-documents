@@ -7,6 +7,7 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().min(1),
   PORT: z.coerce.number().default(4000),
   FRONTEND_ORIGIN: z.string().url().default("http://localhost:3000"),
+  NODE_ENV: z.string().default("development"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

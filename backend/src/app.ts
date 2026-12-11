@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import type { NextFunction, Request, Response } from "express";
 import { config } from "./config.js";
 import { dbPool } from "./db/pool.js";
@@ -11,8 +12,9 @@ import { chatRouter } from "./routes/chat.js";
 
 export function createApp() {
   const app = express();
-  app.use(cors({ origin: config.FRONTEND_ORIGIN }));
+  app.use(cors({ origin: config.FRONTEND_ORIGIN, credentials: true }));
   app.use(express.json());
+  app.use(cookieParser());
 
   app.get("/health", async (_req, res) => {
     try {

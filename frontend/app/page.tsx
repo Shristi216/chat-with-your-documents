@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { logIn, signUp } from "@/lib/api";
-import { readToken, saveToken } from "@/lib/token";
+import { useSession } from "@/lib/session";
 import { AuthTabs } from "@/components/auth/auth-tabs";
 import { BrandPanel } from "@/components/auth/brand-panel";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 
 export default function AuthPage() {
   const router = useRouter();
+  const session = useSession();
   const [isNewAccount, setIsNewAccount] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,8 +21,8 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (readToken()) router.replace("/documents");
-  }, [router]);
+    if (session === "signed-in") router.replace("/documents");
+  }, [session, router]);
 
   function switchTab(nextIsNewAccount: boolean) {
     setIsNewAccount(nextIsNewAccount);
@@ -34,8 +35,11 @@ export default function AuthPage() {
     setIsSubmitting(true);
 
     try {
-      const result = isNewAccount ? await signUp(email, password) : await logIn(email, password);
-      saveToken(result.token);
+      if (isNewAccount) {
+        await signUp(email, password);
+      } else {
+        await logIn(email, password);
+      }
       router.replace("/documents");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Something went wrong");

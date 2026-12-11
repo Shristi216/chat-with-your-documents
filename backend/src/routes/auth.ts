@@ -3,6 +3,7 @@ import { z } from "zod";
 import { dbPool } from "../db/pool.js";
 import { hashPassword, verifyPassword } from "../auth/passwords.js";
 import { createAccessToken } from "../auth/tokens.js";
+import { clearAuthCookie, setAuthCookie } from "../auth/cookies.js";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -29,7 +30,8 @@ authRouter.post("/signup", async (req, res) => {
       [email, passwordHash],
     );
     const user = inserted.rows[0];
-    res.status(201).json({ token: createAccessToken(user.id), user: { id: user.id, email: user.email } });
+    setAuthCookie(res, createAccessToken(user.id));
+    res.status(201).json({ user: { id: user.id, email: user.email } });
   } catch (error) {
     // 23505 is Postgres' unique-violation code, raised by the lowercased email index.
     if (error instanceof Error && "code" in error && error.code === "23505") {
@@ -38,6 +40,11 @@ authRouter.post("/signup", async (req, res) => {
     }
     throw error;
   }
+});
+
+authRouter.post("/logout", (_req, res) => {
+  clearAuthCookie(res);
+  res.status(204).end();
 });
 
 authRouter.post("/login", async (req, res) => {
@@ -61,5 +68,6 @@ authRouter.post("/login", async (req, res) => {
     return;
   }
 
-  res.json({ token: createAccessToken(user.id), user: { id: user.id, email: user.email } });
+  setAuthCookie(res, createAccessToken(user.id));
+  res.json({ user: { id: user.id, email: user.email } });
 });

@@ -1,0 +1,54 @@
+[
+  {
+    "question": "What is the agreement number?",
+    "expect": ["AL-2024-0871"]
+  },
+  {
+    "question": "How much is ocean freight per container?",
+    "expect": ["1,240", "EUR"]
+  },
+  {
+    "question": "What is the documentation fee per shipment?",
+    "expect": ["42"]
+  },
+  {
+    "question": "How many days do we have to pay an invoice?",
+    "expect": ["30"]
+  },
+  {
+    "question": "What interest is charged on late payment?",
+    "expect": ["1.5"]
+  },
+  {
+    "question": "What is the liability limit for damaged cargo?",
+    "expect": ["2 SDR", "kilogram"]
+  },
+  {
+    "question": "How much notice is needed to terminate the agreement?",
+    "expect": ["60 days"]
+  },
+  {
+    "question": "What is the transit time to Gdansk?",
+    "expect": ["5"]
+  },
+  {
+    "question": "What is the cut-off day for Hamburg?",
+    "expect": ["Tuesday"]
+  },
+  {
+    "question": "Who should we escalate to?",
+    "expect": ["Marta Jensen"]
+  },
+  {
+    "question": "What is the fuel surcharge percentage?",
+    "expectRefusal": true
+  },
+  {
+    "question": "Which airline operates the air freight service?",
+    "expectRefusal": true
+  },
+  {
+    "question": "What is the capital of Japan?",
+    "expectRefusal": true
+  }
+]

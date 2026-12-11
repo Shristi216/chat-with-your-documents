@@ -11,6 +11,7 @@ const chunks = [
     pageNumber: 3,
     content: "Refunds are issued within 30 days.",
     similarity: 0.8,
+    hasKeywordMatch: true,
   },
   {
     chunkId: "chunk-2",
@@ -20,6 +21,7 @@ const chunks = [
     pageNumber: 7,
     content: "The device resets with a long press.",
     similarity: 0.6,
+    hasKeywordMatch: false,
   },
 ];
 

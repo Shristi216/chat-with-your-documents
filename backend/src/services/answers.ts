@@ -13,6 +13,9 @@ export type Citation = {
   fileName: string;
   pageNumber: number;
   excerpt: string;
+  // The whole chunk the answer drew on, so a reader can check the sentence in
+  // the context around it rather than in a cut-off preview.
+  context: string;
 };
 
 export type Answer = {
@@ -63,13 +66,18 @@ export function collectCitations(answerText: string, chunks: RetrievedChunk[]): 
       fileName: chunk.fileName,
       pageNumber: chunk.pageNumber,
       excerpt: chunk.content.slice(0, 300),
+      context: chunk.content,
     }));
 }
 
 const gemini = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY });
 
-export async function answerQuestion(userId: string, question: string): Promise<Answer> {
-  const chunks = await findRelevantChunks(userId, question);
+export async function answerQuestion(
+  userId: string,
+  question: string,
+  documentId: string | null = null,
+): Promise<Answer> {
+  const chunks = await findRelevantChunks(userId, question, documentId);
 
   if (chunks.length === 0) {
     return { answer: NO_ANSWER_TEXT, citations: [] };
